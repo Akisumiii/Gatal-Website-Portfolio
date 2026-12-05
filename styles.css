@@ -1,0 +1,1589 @@
+/* =========================================================
+   Jan Gatal portfolio: single-screen "art book" carousel
+   Click a panel to expand it; the rest become a side strip.
+   ========================================================= */
+
+:root {
+  --black: #08080c;
+  --white: #f4f4f8;
+  --muted: #b9b9c8;
+  --cyan: #3ee6ff;
+  --pink: #ff4fd8;
+  --yellow: #ffd23f;
+  --green: #4dff88;
+  --slant: -9deg;
+  --unslant: 9deg;
+  --bar-height: 4rem;
+  --speed: 450ms;
+  --pixel: "Press Start 2P", "Courier New", monospace;
+  --ui: "Rajdhani", "Segoe UI", system-ui, sans-serif;
+  --logo: "Russo One", "Arial Black", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* One screen, no page scrolling */
+html,
+body {
+  height: 100%;
+}
+
+.portfolio {
+  margin: 0;
+  overflow: hidden;
+  font: 500 1.15rem/1.6 var(--ui);
+  color: var(--white);
+  background: var(--black);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+.stage {
+  position: relative;
+  height: calc(100% - var(--bar-height));
+  overflow: hidden;
+}
+
+/* =========================================================
+   PANEL ROW
+   ========================================================= */
+.panels {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -9%;
+  right: -9%;
+  display: flex;
+  gap: 0.6rem;
+  transition: left var(--speed) ease, right var(--speed) ease;
+}
+
+/* When a panel is open, pull the row in so every strip is on screen */
+.panels:not([data-active=""]) {
+  left: -3%;
+  right: -3%;
+}
+
+.panel {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  transform: skewX(var(--slant));
+  transition: flex-grow var(--speed) cubic-bezier(0.4, 0, 0.2, 1),
+              filter var(--speed) ease;
+}
+
+.panel--edge {
+  flex-grow: 0.4;
+  filter: brightness(0.5);
+}
+
+.panel--edge-left {
+  background: linear-gradient(#3a2416, #1c120b 60%, #4b7a2a 60%);
+}
+
+.panel--edge-right {
+  background: linear-gradient(#123a33, #0b221e);
+}
+
+.panel--profile {
+  background: #cbcbcb;
+}
+
+/* PROFILE PANEL: your chibi drawing on its own grey, kept upright */
+.panel--profile::before {
+  content: "";
+  position: absolute;
+  inset: 0 -45%;
+  background: url("profile/chibi.png") 50% 40% / auto 56% no-repeat;
+  transform: skewX(var(--unslant));
+  pointer-events: none;
+  transition: background-position var(--speed) ease, background-size var(--speed) ease;
+}
+
+/* when Profile is open the drawing moves to the right side, larger */
+.panel--profile.is-active::before {
+  background-position: 65% 60%;
+  background-size: auto 80%;
+}
+
+.panel--profile .panel-detail {
+  background: linear-gradient(90deg, rgba(8, 8, 12, 0.72), rgba(8, 8, 12, 0.55) 38%, rgba(8, 8, 12, 0.18) 54%, rgba(8, 8, 12, 0) 64%);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+.panel--profile .tags li {
+  text-shadow: none;
+}
+
+.panel--profile .detail-inner {
+  max-width: 30rem;
+}
+
+.panel--projects {
+  background: #0d3358;
+}
+
+/* Projects panel shows the CodeBreak screenshot, kept upright like Art and Video */
+.panel--projects::before {
+  content: "";
+  position: absolute;
+  inset: 0 -45%;
+  background: url("projects/codebreak.jpg") center / cover no-repeat;
+  transform: skewX(var(--unslant));
+  pointer-events: none;
+}
+
+/* ART and VIDEO PANEL BACKGROUNDS
+   The picture sits on a layer that is turned back upright,
+   so it stays flat (not slanted) inside the angled panel. */
+.panel--art,
+.panel--video {
+  background: #111;
+}
+
+.panel--art::before,
+.panel--video::before {
+  content: "";
+  position: absolute;
+  inset: 0 -45%;
+  transform: skewX(var(--unslant));
+  pointer-events: none;
+}
+
+.panel--art::before {
+  background: url("art/tree-of-savior.jpg") center 25% / cover no-repeat;
+}
+
+.panel--video::before {
+  background: url("video/csgo-cinematic.jpg") center / cover no-repeat;
+}
+
+.panel--trophy {
+  background: #111118;
+}
+
+/* Achievements panel shows the FoodGuru badge photo, kept upright */
+.panel--trophy::before {
+  content: "";
+  position: absolute;
+  inset: 0 -45%;
+  background: url("achievements/foodguru-badge.jpg") 30% 60% / cover no-repeat;
+  transform: skewX(var(--unslant));
+  pointer-events: none;
+}
+
+/* ---------- Collapsed panel (the clickable face) ---------- */
+.panel-toggle {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(transparent 55%, rgba(0, 0, 0, 0.6));
+  cursor: pointer;
+  transition: opacity var(--speed) ease;
+}
+
+.panel-art {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  justify-items: center;
+  align-items: end;
+  padding-bottom: 5rem;
+  transform: skewX(var(--unslant));
+  pointer-events: none;
+}
+
+.sprite {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  filter: drop-shadow(6px 6px 0 rgba(0, 0, 0, 0.45));
+}
+
+.panel-art .sprite {
+  width: min(55%, 9rem);
+  transition: width var(--speed) ease;
+}
+
+.panel-label {
+  position: absolute;
+  left: 50%;
+  bottom: 1.5rem;
+  padding: 0.3rem 0.9rem;
+  font: 700 0.95rem/1 var(--ui);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  background: var(--black);
+  border-radius: 8px;
+  transform: translateX(-50%) skewX(var(--unslant));
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+/* Home state: hover widens a panel a little and shows its name */
+.panels[data-active=""] .panel:not(.panel--edge):hover {
+  flex-grow: 1.5;
+}
+
+.panel-toggle:hover .panel-label,
+.panel-toggle:focus-visible .panel-label {
+  opacity: 1;
+}
+
+.panel-toggle:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 5px var(--yellow);
+}
+
+/* ---------- Something is open: sidebar strip ---------- */
+.panels:not([data-active=""]) .panel {
+  flex-grow: 0.55;
+  filter: brightness(0.7) saturate(0.8);
+}
+
+.panels:not([data-active=""]) .panel:hover {
+  filter: brightness(1);
+}
+
+.panels:not([data-active=""]) .panel--edge {
+  flex-grow: 0.25;
+}
+
+.panels:not([data-active=""]) .panel-art {
+  opacity: 0;
+}
+
+/* In the strip, labels stand vertically and stay visible */
+.panels:not([data-active=""]) .panel-label {
+  bottom: auto;
+  top: 50%;
+  padding: 0.9rem 0.3rem;
+  font-size: 0.85rem;
+  writing-mode: vertical-rl;
+  transform: translate(-50%, -50%) skewX(var(--unslant)) rotate(180deg);
+  opacity: 1;
+}
+
+/* The open panel */
+.panel.is-active {
+  flex-grow: 8 !important;
+  filter: none !important;
+}
+
+.panel.is-active .panel-toggle {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- Detail content inside the open panel ---------- */
+.panel-detail {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  /* side padding keeps text clear of the slanted edges */
+  padding: 4.5rem calc(9vh + 2.5rem) 2rem;
+  background: linear-gradient(90deg, rgba(8, 8, 12, 0.88), rgba(8, 8, 12, 0.55));
+  transform: skewX(var(--unslant));
+  overflow-y: auto;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 250ms ease, visibility 0s linear 250ms;
+}
+
+.panel.is-active .panel-detail {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 300ms ease 250ms, visibility 0s;
+}
+
+.detail-inner {
+  width: 100%;
+  max-width: 44rem;
+  margin: auto 0;
+}
+
+.detail-head {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.detail-sprite {
+  flex: none;
+  width: clamp(4rem, 9vw, 7rem);
+}
+
+.kicker {
+  margin: 0 0 0.6rem;
+  font: 400 0.6rem/1.5 var(--pixel);
+  text-transform: uppercase;
+  color: var(--cyan);
+}
+
+.panel-detail h2 {
+  margin: 0;
+  font: 400 clamp(1.8rem, 4.5vw, 3.4rem)/1.05 var(--logo);
+  outline: none;
+}
+
+.detail-class {
+  margin: 0 0 1rem;
+  font: 400 0.65rem/1.6 var(--pixel);
+  color: var(--yellow);
+}
+
+.panel-detail p {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tags li {
+  padding: 0.2rem 0.8rem;
+  border-radius: 8px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--black);
+  background: var(--cyan);
+}
+
+/* Certifications list */
+.achievements {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.achievements li {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: center;
+  padding: 0.9rem 1.1rem;
+  background: rgba(255, 255, 255, 0.06);
+  border-left: 5px solid var(--yellow);
+  border-radius: 12px;
+}
+
+.achievements time {
+  padding: 0.45rem 0;
+  font: 400 0.55rem/1.4 var(--pixel);
+  text-align: center;
+  color: var(--black);
+  background: var(--yellow);
+  border-radius: 8px;
+}
+
+.achievements h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+
+.achievements p {
+  margin: 0.3rem 0 0;
+  font-size: 1.05rem;
+  color: var(--muted);
+}
+
+/* Close (X) button, top-right of every open panel */
+.close-btn {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.5rem;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  padding: 0;
+  color: var(--white);
+  background: rgba(8, 8, 12, 0.6);
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  border-radius: 14px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.close-btn span,
+.close-btn span::before {
+  display: block;
+  width: 1.2rem;
+  height: 3px;
+  border-radius: 3px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+
+.close-btn span::before {
+  content: "";
+  transform: rotate(90deg);
+}
+
+.close-btn:hover,
+.close-btn:focus-visible {
+  color: var(--black);
+  background: var(--yellow);
+  border-color: var(--yellow);
+}
+
+.close-btn:focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: 3px;
+}
+
+/* =========================================================
+   CAROUSELS (Projects, Art, Video)
+   ========================================================= */
+.detail-inner--wide {
+  max-width: 62rem;
+}
+
+.carousel {
+  margin-top: 1.5rem;
+}
+
+.carousel-viewport {
+  overflow: hidden;
+}
+
+.carousel-track {
+  display: flex;
+  transition: transform 400ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+/* Project slides: art on the left, text on the right */
+.slide:not(.slide--media) {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 2rem;
+  align-items: center;
+}
+
+.scene {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 18px;
+}
+
+.scene .sprite {
+  position: relative;
+  width: 45%;
+}
+
+.scene--food {
+  background:
+    linear-gradient(transparent 72%, #2f7a3a 72%),
+    linear-gradient(#5ac8ff, #a8e6ff);
+}
+
+.scene--code {
+  background:
+    repeating-linear-gradient(transparent 0 22px, rgba(62, 230, 255, 0.12) 22px 24px),
+    linear-gradient(#071a2e, #0d3358);
+}
+
+.slide-tag {
+  margin: 0 0 0.5rem !important;
+  font: 400 0.55rem/1.5 var(--pixel);
+  text-transform: uppercase;
+  color: var(--green);
+}
+
+.slide-text h3 {
+  margin: 0 0 0.6rem;
+  font: 400 clamp(1.6rem, 3.5vw, 2.6rem)/1.1 var(--logo);
+}
+
+/* Art and video slides: one big frame + caption */
+.slide-media {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 50vh;
+  object-fit: contain;
+  background: #000;
+  border: 0;
+}
+
+.placeholder {
+  border-radius: 18px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.5rem;
+  background:
+    repeating-conic-gradient(#1b1830 0 25%, #221e3a 0 50%) 0 0 / 32px 32px;
+  border: 3px dashed #5a5288;
+  color: #8f86c4;
+}
+
+.placeholder span {
+  font: 400 1rem/1.4 var(--pixel);
+}
+
+.placeholder small {
+  font-size: 1rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* Play symbol for video placeholders */
+.placeholder--video::before {
+  content: "";
+  width: 0;
+  height: 0;
+  margin-bottom: 0.5rem;
+  border-top: 22px solid transparent;
+  border-bottom: 22px solid transparent;
+  border-left: 36px solid var(--pink);
+}
+
+.slide figcaption {
+  margin-top: 0.75rem;
+  color: var(--muted);
+}
+
+/* Prev / next arrows and the picker */
+.carousel-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.carousel-arrow {
+  position: relative;
+  flex: none;
+  width: 2.9rem;
+  height: 2.9rem;
+  padding: 0;
+  color: var(--white);
+  background: rgba(8, 8, 12, 0.55);
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  border-radius: 14px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.carousel-arrow::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-top: 8px solid transparent;
+  border-bottom: 8px solid transparent;
+  border-left: 11px solid currentColor;
+  transform: translate(-35%, -50%);
+}
+
+.carousel-arrow--prev::before {
+  transform: translate(-65%, -50%) rotate(180deg);
+}
+
+.carousel-arrow:hover,
+.carousel-arrow:focus-visible {
+  color: var(--black);
+  background: var(--yellow);
+  border-color: var(--yellow);
+}
+
+.carousel-arrow:focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: 3px;
+}
+
+.carousel-picks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Dots for art and video: the current one stretches into a pill */
+.carousel-pick {
+  width: 0.7rem;
+  height: 0.7rem;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.4);
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: width 200ms ease, background 200ms ease;
+}
+
+.carousel-pick:hover {
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.carousel-pick[aria-current="true"] {
+  width: 1.8rem;
+  background: var(--yellow);
+}
+
+/* Named tabs for projects */
+.carousel-picks--labels .carousel-pick {
+  width: auto;
+  height: auto;
+  padding: 0.5rem 1.1rem;
+  font: 700 1rem/1 var(--ui);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--white);
+  background: rgba(8, 8, 12, 0.45);
+  border: 2px solid rgba(255, 255, 255, 0.28);
+}
+
+.carousel-picks--labels .carousel-pick:hover {
+  border-color: var(--white);
+}
+
+.carousel-picks--labels .carousel-pick[aria-current="true"] {
+  color: var(--black);
+  background: var(--yellow);
+  border-color: var(--yellow);
+}
+
+.carousel-pick:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+}
+
+/* =========================================================
+   ART GALLERY: artwork fills the whole open panel
+   ========================================================= */
+.panel-detail--gallery {
+  display: block;
+  padding: 0;
+  background: none;
+  /* let the artwork spill into the slanted corners; the panel itself still clips */
+  overflow: visible;
+}
+
+.carousel--fullbleed {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+}
+
+/* Wider than the panel so the image also fills its slanted corners */
+.carousel--fullbleed .carousel-viewport {
+  position: absolute;
+  inset: 0 -20%;
+}
+
+.carousel--fullbleed .carousel-track,
+.carousel--fullbleed .slide {
+  height: 100%;
+}
+
+.slide-bg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.slide--video {
+  background: #000;
+}
+
+/* Black gradient rising from the bottom so the details pop */
+.carousel--fullbleed::after {
+  content: "";
+  position: absolute;
+  inset: 0 -20%;
+  background: linear-gradient(to top, rgba(8, 8, 12, 0.9), rgba(8, 8, 12, 0.45) 35%, transparent 60%);
+  pointer-events: none;
+}
+
+.gallery-info {
+  position: absolute;
+  left: calc(4vh + 2.5rem);
+  bottom: 2rem;
+  z-index: 2;
+  width: min(28rem, calc(100% - 4rem));
+  /* no box behind the text; a shadow keeps it readable on any image */
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85), 0 0 18px rgba(0, 0, 0, 0.6);
+}
+
+.carousel--fullbleed .slide {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Artwork slides: the wide image continues the artwork's own background,
+   with the piece itself lined up on the right edge of the panel */
+.slide--art {
+  background: var(--edge, #111);
+}
+
+.slide-wide {
+  position: absolute;
+  top: 0;
+  right: 14.3%;
+  height: 100%;
+  width: auto;
+  max-width: none;
+  /* the extra background on the right reaches past the panel's slanted edge */
+  transform: translateX(var(--shift, 0%));
+}
+
+.slide-art {
+  display: none;
+}
+
+/* Round play symbol on video thumbnails */
+.play-badge {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  width: 5.5rem;
+  height: 5.5rem;
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  border-radius: 50%;
+  background: rgba(8, 8, 12, 0.5);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.play-badge::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 54%;
+  border-top: 16px solid transparent;
+  border-bottom: 16px solid transparent;
+  border-left: 26px solid var(--white);
+  transform: translate(-50%, -50%);
+}
+
+.gallery-info h2 {
+  font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+}
+
+.gallery-count {
+  margin-left: 0.5rem;
+  color: var(--yellow);
+}
+
+.gallery-caption {
+  margin: 0.2rem 0 0;
+  font: 400 clamp(1.8rem, 3.5vw, 2.8rem)/1.1 var(--logo);
+}
+
+/* Hidden on screen but still read by screen readers */
+.sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.gallery-type {
+  margin: 0.5rem 0 0 !important;
+  font: 400 0.55rem/1.6 var(--pixel) !important;
+  text-transform: uppercase;
+  color: var(--green);
+}
+
+.gallery-description {
+  margin: 0.6rem 0 0 !important;
+  font-size: 1.1rem !important;
+  line-height: 1.5;
+  color: #e2e2ec;
+}
+
+.gallery-tags {
+  margin-top: 0.8rem;
+  text-shadow: none;
+}
+
+.gallery-note {
+  margin: 0.15rem 0 0 !important;
+  font-size: 1rem !important;
+  color: var(--muted);
+}
+
+.gallery-info .carousel-controls {
+  justify-content: flex-start;
+  margin-top: 1rem;
+}
+
+/* =========================================================
+   LOGO (home state only)
+   ========================================================= */
+.logo-block {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  padding: 0 1rem;
+  text-align: center;
+  pointer-events: none;
+  transition: opacity 250ms ease, transform 250ms ease;
+}
+
+.panels:not([data-active=""]) + .logo-block {
+  opacity: 0;
+  transform: scale(0.94);
+}
+
+.logo {
+  margin: 0;
+  padding: 0.35em 1.1em 0.4em;
+  font: 400 clamp(2.4rem, 8vw, 6.5rem)/1 var(--logo);
+  background: rgba(8, 8, 12, 0.72);
+  border: clamp(6px, 1vw, 12px) solid var(--white);
+  border-radius: 999px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+}
+
+.logo-sub {
+  margin: 0;
+  padding: 0.4rem 1rem;
+  font: 700 clamp(0.9rem, 2.2vw, 1.6rem)/1 var(--ui);
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  background: rgba(8, 8, 12, 0.72);
+}
+
+/* =========================================================
+   BOTTOM BUTTON-HINT BAR
+   ========================================================= */
+.button-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--bar-height);
+  padding: 0 1rem;
+  background: var(--black);
+  border-top: 1px solid #22222c;
+}
+
+.button-bar ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.button-bar button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.5rem;
+  font: 600 1.15rem/1 var(--ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #c9c9d6;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.button-bar button:hover,
+.button-bar button:focus-visible,
+.button-bar button[aria-current="true"] {
+  color: var(--white);
+}
+
+.button-bar button[aria-current="true"] {
+  box-shadow: inset 0 -3px 0 var(--yellow);
+}
+
+.button-bar button:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 2px;
+}
+
+.btn-icon {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.btn-icon--menu {
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--black), var(--black)) center 30% / 55% 2px no-repeat,
+    linear-gradient(var(--black), var(--black)) center 50% / 55% 2px no-repeat,
+    linear-gradient(var(--black), var(--black)) center 70% / 55% 2px no-repeat,
+    currentColor;
+}
+
+.btn-icon--dpad {
+  background:
+    radial-gradient(circle, currentColor 0 3px, transparent 3.5px) 50% 0 / 7px 7px no-repeat,
+    radial-gradient(circle, currentColor 0 3px, transparent 3.5px) 50% 100% / 7px 7px no-repeat,
+    radial-gradient(circle, currentColor 0 3px, transparent 3.5px) 0 50% / 7px 7px no-repeat,
+    radial-gradient(circle, currentColor 0 3px, transparent 3.5px) 100% 50% / 7px 7px no-repeat;
+}
+
+.btn-icon--plus {
+  background:
+    linear-gradient(currentColor, currentColor) center / 36% 100% no-repeat,
+    linear-gradient(currentColor, currentColor) center / 100% 36% no-repeat;
+}
+
+/* =========================================================
+   PHONE: panels stack as rows; the open one fills the screen
+   ========================================================= */
+@media (max-width: 40rem) {
+  :root {
+    --bar-height: 5.25rem;
+  }
+
+  .panels {
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .panel,
+  .panel-art,
+  .panel-detail {
+    transform: none;
+  }
+
+  .panel--edge {
+    display: none;
+  }
+
+  .panel-art {
+    align-items: center;
+    justify-items: start;
+    padding: 0 0 0 1.5rem;
+  }
+
+  .panel-art .sprite {
+    width: 4rem;
+  }
+
+  .panel-label,
+  .panels:not([data-active=""]) .panel-label {
+    top: 50%;
+    bottom: auto;
+    left: auto;
+    right: 1.25rem;
+    padding: 0.3rem 0.8rem;
+    writing-mode: horizontal-tb;
+    transform: translateY(-50%);
+    opacity: 1;
+  }
+
+  .panels {
+    left: 0;
+    right: 0;
+  }
+
+  .panels:not([data-active=""]) {
+    left: 0;
+    right: 0;
+  }
+
+  .panels:not([data-active=""]) .panel-art {
+    opacity: 1;
+  }
+
+  .panels:not([data-active=""]) .panel-art .sprite {
+    width: 2.25rem;
+  }
+
+  .panel-detail {
+    align-items: flex-start;
+    padding: 1.5rem 1.25rem;
+  }
+
+  .logo-block {
+    pointer-events: none;
+  }
+
+  .logo {
+    font-size: 2.2rem;
+  }
+
+  .logo-sub {
+    font-size: 0.8rem;
+  }
+
+  .detail-head {
+    gap: 1rem;
+  }
+
+  .achievements li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.6rem;
+  }
+
+  .panel-detail {
+    padding-top: 4.25rem;
+  }
+
+  .close-btn {
+    top: 0.9rem;
+    right: 0.9rem;
+  }
+
+  .slide:not(.slide--media) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .scene {
+    aspect-ratio: 16 / 9;
+  }
+
+  .scene .sprite {
+    width: 28%;
+  }
+
+  .carousel--fullbleed .carousel-viewport,
+  .carousel--fullbleed::after {
+    inset: 0;
+  }
+
+  .gallery-info {
+    left: 1.25rem;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    width: auto;
+  }
+
+  .carousel--fullbleed::after {
+    background: linear-gradient(transparent 40%, rgba(8, 8, 12, 0.85));
+  }
+
+  .slide-wide {
+    display: none;
+  }
+
+  .panel-detail--gallery {
+    overflow: hidden;
+  }
+
+  .slide-art {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 44%;
+    object-fit: contain;
+  }
+
+  .panel--art::before,
+  .panel--video::before,
+  .panel--projects::before,
+  .panel--profile::before,
+  .panel--trophy::before {
+    inset: 0;
+    transform: none;
+  }
+
+  .panel--profile::before {
+    background-position: 50% 50%;
+    background-size: auto 90%;
+  }
+
+  /* phones: the open Profile is text only; the drawing shows on the closed panel */
+  .panel--profile.is-active::before {
+    opacity: 0;
+  }
+
+  .panel--profile .panel-detail {
+    background: rgba(8, 8, 12, 0.94);
+  }
+
+  .gallery-description {
+    font-size: 1rem !important;
+  }
+
+  .carousel-controls {
+    flex-wrap: wrap;
+  }
+
+  .play-badge {
+    top: 32%;
+    width: 4rem;
+    height: 4rem;
+  }
+
+  .achievements time {
+    justify-self: start;
+    padding: 0.45rem 0.8rem;
+  }
+
+  .button-bar ul {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    gap: 0.15rem 0.9rem;
+  }
+
+  .button-bar button {
+    font-size: 0.95rem;
+  }
+}
+
+/* Respect users who prefer less motion */
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .panel-toggle,
+  .panel-art .sprite,
+  .panel-detail,
+  .panel.is-active .panel-detail,
+  .logo-block,
+  .carousel-track,
+  .carousel-pick,
+  .carousel-arrow,
+  .close-btn {
+    transition: none;
+  }
+}
+
+/* Videos are brighter and moving, so give their text a deeper shade */
+.panel--video .carousel--fullbleed::after {
+  background: linear-gradient(to top, rgba(8, 8, 12, 0.95), rgba(8, 8, 12, 0.6) 40%, transparent 70%);
+}
+
+/* =========================================================
+   VIDEO PLAYER BAR
+   ========================================================= */
+/* Lift the video details so the player bar fits underneath */
+.panel--video .gallery-info {
+  bottom: 6.5rem;
+}
+
+.player {
+  position: absolute;
+  left: calc(4vh + 2.5rem);
+  right: calc(8vh + 3rem);
+  bottom: 1.75rem;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.6rem 0.9rem;
+  background: rgba(8, 8, 12, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  backdrop-filter: blur(8px);
+}
+
+.player {
+  transition: opacity 300ms ease, transform 300ms ease;
+}
+
+/* After a moment without mouse movement the bar fades away (and the cursor hides) */
+.panel--video.player-idle .player {
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+}
+
+.panel--video.player-idle {
+  cursor: none;
+}
+
+.icon-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.6rem;
+  height: 2.6rem;
+  padding: 0;
+  color: var(--white);
+  background: rgba(255, 255, 255, 0.08);
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease, border-color 150ms ease, transform 100ms ease;
+}
+
+.icon-btn:hover {
+  border-color: var(--white);
+}
+
+.icon-btn:active {
+  transform: scale(0.94);
+}
+
+.icon-btn:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 3px;
+}
+
+.ico {
+  width: 1.3rem;
+  height: 1.3rem;
+  fill: currentColor;
+}
+
+/* Play / pause: the main button, always yellow */
+.icon-btn--primary {
+  width: 3rem;
+  height: 3rem;
+  color: var(--black);
+  background: var(--yellow);
+  border-color: var(--yellow);
+  border-radius: 14px;
+}
+
+.icon-btn--primary:hover {
+  background: #ffe27a;
+  border-color: #ffe27a;
+}
+
+.icon-btn--primary .ico-pause,
+.icon-btn--primary.is-playing .ico-play {
+  display: none;
+}
+
+.icon-btn--primary.is-playing .ico-pause {
+  display: block;
+}
+
+/* Sound toggle: ON = filled cyan with waves, OFF = dim outline with a cross */
+.icon-btn--toggle .ico-muted {
+  display: block;
+}
+
+.icon-btn--toggle .ico-sound {
+  display: none;
+}
+
+.icon-btn--toggle {
+  color: #9a9ab0;
+  background: transparent;
+  border-color: rgba(255, 79, 216, 0.55);
+}
+
+.icon-btn--toggle.is-on {
+  color: var(--black);
+  background: var(--cyan);
+  border-color: var(--cyan);
+}
+
+.icon-btn--toggle.is-on .ico-sound {
+  display: block;
+}
+
+.icon-btn--toggle.is-on .ico-muted {
+  display: none;
+}
+
+.player-time {
+  flex: none;
+  min-width: 2.8rem;
+  font: 600 1rem/1 var(--ui);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: #e2e2ec;
+  text-align: center;
+}
+
+/* Timeline and volume sliders */
+.player-range {
+  --fill: 0%;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  margin: 0;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--yellow) var(--fill), rgba(255, 255, 255, 0.22) var(--fill));
+  cursor: pointer;
+}
+
+.player-timeline {
+  flex: 1 1 auto;
+  min-width: 4rem;
+}
+
+.player-volume {
+  flex: none;
+  width: 5.5rem;
+  background: linear-gradient(to right, var(--cyan) var(--fill), rgba(255, 255, 255, 0.22) var(--fill));
+}
+
+.player-range:hover,
+.player-range:focus-visible {
+  height: 8px;
+}
+
+.player-range:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 6px;
+}
+
+.player-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--white);
+  border: 0;
+  box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.25);
+}
+
+.player-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--white);
+  border: 0;
+}
+
+@media (max-width: 40rem) {
+  .panel--video .gallery-info {
+    bottom: 5.75rem;
+  }
+
+  .player {
+    left: 1rem;
+    right: 1rem;
+    bottom: 1rem;
+    gap: 0.5rem;
+    padding: 0.5rem 0.6rem;
+  }
+
+  .player-volume,
+  [data-player-fullscreen] {
+    display: none;
+  }
+
+  .player-time {
+    min-width: 2.4rem;
+    font-size: 0.9rem;
+  }
+
+  .icon-btn--primary {
+    width: 2.6rem;
+    height: 2.6rem;
+  }
+}
+
+/* =========================================================
+   PROJECTS: locked slide (NDA)
+   ========================================================= */
+.slide--locked {
+  background: #111118;
+}
+
+/* Big padlock, centred and sized like the FoodGuru logo */
+.lock-badge {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+  transform: translate(-50%, -50%);
+}
+
+.lock-badge svg {
+  display: block;
+  height: min(72vh, 40rem);
+  width: auto;
+}
+
+.lock-body {
+  fill: #2a2a36;
+}
+
+.lock-shackle {
+  fill: none;
+  stroke: #3a3a48;
+  stroke-width: 30;
+}
+
+.lock-hole {
+  fill: #111118;
+}
+
+.lock-badge span {
+  font: 400 0.75rem/1.4 var(--pixel);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.28);
+}
+
+/* FoodGuru: logo kept in the middle of the panel */
+.slide--centered {
+  background: var(--edge, #111);
+}
+
+.slide--centered .slide-bg {
+  object-position: center;
+}
+
+@media (max-width: 40rem) {
+  /* phones: logo sits at the top, above the text */
+  .slide--centered .slide-bg {
+    height: 48%;
+    object-position: center 35%;
+  }
+}
+
+/* Project tabs: let them wrap inside the details area */
+.gallery-info .carousel-picks--labels {
+  justify-content: flex-start;
+}
+
+@media (max-width: 40rem) {
+  .lock-badge {
+    top: 22%;
+  }
+
+  .lock-badge svg {
+    height: 26vh;
+  }
+}
+
+/* Projects: room for the three project tabs on one line */
+.panel--projects .gallery-info {
+  width: min(36rem, calc(100% - 4rem));
+}
+
+.panel--projects .gallery-description {
+  max-width: 30rem;
+}
+
+.panel--projects .carousel-picks--labels .carousel-pick {
+  padding: 0.45rem 0.85rem;
+  font-size: 0.9rem;
+}
+
+.panel--projects .carousel-controls {
+  flex-wrap: nowrap;
+}
+
+@media (max-width: 40rem) {
+  .panel--projects .carousel-controls {
+    flex-wrap: wrap;
+  }
+
+  /* project tabs get their own row under the arrows */
+  .panel--projects .carousel-picks--labels {
+    order: 3;
+    width: 100%;
+  }
+}
+
+@media (max-width: 40rem) {
+  /* phones: deeper shade so text stays readable over the picture */
+  .carousel--fullbleed::after,
+  .panel--video .carousel--fullbleed::after {
+    background: linear-gradient(to top, rgba(8, 8, 12, 0.95) 45%, rgba(8, 8, 12, 0.6) 70%, transparent 92%);
+  }
+
+  .slide--art .slide-art {
+    height: 36%;
+  }
+}
+
+/* Profile: keep the name to two lines beside the drawing */
+.panel--profile .panel-detail h2 {
+  font-size: clamp(1.8rem, 3.4vw, 2.8rem);
+}
+
+/* =========================================================
+   ACHIEVEMENTS: photo slideshow and plain slide
+   ========================================================= */
+.photo-show {
+  position: absolute;
+  inset: 0;
+}
+
+.photo-show .slide-bg {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1s ease;
+}
+
+.photo-show .slide-bg.is-shown {
+  opacity: 1;
+}
+
+.slide--plain {
+  background: #111118;
+}
+
+/* big faint trophy, centred like the NDA lock */
+.plain-icon {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  width: clamp(9rem, 18vw, 14rem);
+  opacity: 0.16;
+  filter: grayscale(1) brightness(1.6);
+  transform: translate(-50%, -50%);
+}
+
+.plain-icon .sprite {
+  filter: none;
+}
+
+@media (max-width: 40rem) {
+  .plain-icon {
+    top: 24%;
+    width: 7rem;
+  }
+}
